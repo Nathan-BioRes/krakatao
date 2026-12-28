@@ -1,6 +1,6 @@
 # krakatao
 
-Lightweight catalog reader, previewer, downloader, and local cache (`~/.cache/krakatao/`) for prebuilt ASEAN marine hazard Parquet datasets hosted on [Hugging Face Datasets (`NathanLS/krakatao-data`)](https://huggingface.co). It does not call third-party weather APIs or run simulations on the user's machine, and it is a research dataset tool—not a replacement for official BMKG navigation advisories.
+Lightweight catalog reader, previewer, downloader, local cache (`~/.cache/krakatao/`), and grid viewer for prebuilt ASEAN marine hazard Parquet datasets hosted on [Hugging Face Datasets (`NathanLS/krakatao-data`)](https://huggingface.co). It does not call third-party weather APIs or run simulations on the user's machine, and it is a research dataset tool—not a replacement for official BMKG navigation advisories.
 
 ## Quickstart
 
@@ -16,12 +16,18 @@ pip install krakatao
 
 ### CLI (`krakatao`)
 
-- `krakatao search [--sea ID] [--category ID] [--grid GRID] [--level monthly|yearly] [--year YYYY] [--month M] [--query TEXT] [--refresh]` — Filter cached or refreshed catalog entries.
+- `krakatao browse [--sea ID] [--category ID] [--grid GRID] [--level monthly|yearly] [--year YYYY] [--month M] [--query TEXT] [--refresh]` — Print available dataset names one per line.
+- `krakatao grid <dataset-id> [--var COL] [--time ISO] [--no-arrows] [--out PNG]` — Render a 2D `lat`/`lon` grid image with land cells and wind direction arrows (requires `pip install "krakatao[plot]"`).
+- `krakatao search [--sea ID] [--category ID] [--grid GRID] [--level monthly|yearly] [--year YYYY] [--month M] [--query TEXT] [--refresh]` — Filter cached or refreshed catalog entries in a table.
 - `krakatao preview <dataset-id> [--rows N]` — Print schema, time/coordinate bounds, `quality_flag` counts, and sample rows.
 - `krakatao pull <dataset-id> [--out PATH]` — Download, SHA-256 verify, and cache a Parquet file (optionally copying to `--out`).
 
 ### Python API (`import krakatao`)
 
+- `list_datasets(...)` — Return matching dataset names without `.parquet`.
+- `show_grid(dataset_id, time=None, var="hs_m", arrows=True, overlays=None, out=None)` — Plot one hour with land masking, wind arrows, and optional temporary `(lat, lon)` line or point overlays (requires `pip install "krakatao[plot]"`).
+- `add_local_dataset(path, **meta)` — Register a local Parquet file in memory for the current session only (never uploaded or shared).
+- `clear_local_datasets()` — Remove session-only local datasets from memory.
 - `fetch_catalog(catalog_url=None, cache_dir=None, refresh=False)` — Load or refresh `catalog.json`.
 - `search_catalog(...)` — Filter catalog entries locally by basin, category, grid, period, or free-text query.
 - `pull_dataset(dataset_id, out=None, ...)` — Download, verify checksum, and cache a dataset file.
@@ -34,8 +40,8 @@ pip install krakatao
 {sea}__{category}__{grid}__{period}.parquet
 ```
 
-- `sea`: IHO S-23 (3rd ed., 1953) basins — `s23_46_malacca_singapore` and `s23_49_south_china_sea` in v0.1.0.
-- `category`: `waves_swell` in v0.1.0 (`wind`, `tides`, `pollutant`, `static_obstacle`, and `rare_event` planned).
+- `sea`: IHO S-23 (3rd ed., 1953) basins — `s23_46_malacca_singapore` and `s23_49_south_china_sea`.
+- `category`: `waves_swell` (`wind`, `tides`, `pollutant`, `static_obstacle`, and `rare_event` planned).
 - `grid`: `12x12` or `24x24`.
 - `period`: `YYYY-MM` (monthly) or `YYYY-all` (yearly summary).
 
@@ -49,7 +55,7 @@ pip install krakatao
 ## Citing
 
 ```text
-Lucas, N. (2026). krakatao (v0.1.0) [Software and marine hazard dataset catalog]. https://github.com
+Lucas, N. (2026). krakatao (v0.2.0) [Software and marine hazard dataset catalog]. https://github.com
 
 Zippenfenig, P. (2023). Open-Meteo.com Weather API [Computer software]. Zenodo. https://doi.org
 
