@@ -4,33 +4,23 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "krakatao"
-version = "0.1.0"
-description = "Lightweight marine hazard dataset catalog, previewer, and cache CLI."
+version = "0.2.0"
+description = "Catalog CLI and grid viewer for marine hazard Parquet datasets."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [
-  { name = "Nathan Lucas", email = "280705803+Nathan-BioRes@github.com" },
-]
-dependencies = [
-  "pandas>=2.1",
-  "pyarrow>=14.0",
-  "requests>=2.31",
-  "rich>=13.7",
-]
+authors = [{ name = "Nathan Lucas", email = "280705803+Nathan-BioRes@github.com" }]
+dependencies = ["pandas>=2.1", "pyarrow>=14.0", "requests>=2.31", "rich>=13.7"]
 
 [project.optional-dependencies]
-dev = [
-  "pytest>=8.0",
-  "build>=1.2",
-  "twine>=5.0",
-]
+plot = ["matplotlib>=3.8"]
+dev = ["pytest>=8.0", "build>=1.2", "twine>=5.0", "matplotlib>=3.8"]
 
 [project.urls]
-Homepage = "https://github.com"
-Repository = "https://github.com"
-Datasets = "https://huggingface.co"
+Homepage = "https://github.com/Nathan-BioRes/krakatao"
+Repository = "https://github.com/Nathan-BioRes/krakatao"
+Datasets = "https://huggingface.co/datasets/NathanLS/krakatao-data"
 
 [project.scripts]
 krakatao = "krakatao.cli:main"

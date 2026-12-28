@@ -1,98 +1,63 @@
 from __future__ import annotations
-
 import argparse
-
 from rich.console import Console
 from rich.table import Table
+from .catalog import list_datasets, preview_dataset, pull_dataset, search_catalog
+from .grid import show_grid
 
-from .catalog import preview_dataset, pull_dataset, search_catalog
-
+def _add_filters(p):
+    for k in ("sea", "category", "grid", "query"):
+        p.add_argument(f"--{k}", default=None)
+    p.add_argument("--level", choices=["monthly", "yearly"], default=None)
+    p.add_argument("--year", type=int, default=None)
+    p.add_argument("--month", type=int, default=None)
+    p.add_argument("--refresh", action="store_true")
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="krakatao",
-        description="Catalog CLI for prebuilt ASEAN marine hazard Parquet datasets.",
-    )
-    parser.add_argument("--catalog-url", default=None, help="Override catalog.json URL or path.")
-    sub = parser.add_subparsers(dest="command", required=True)
-
-    p_search = sub.add_parser("search", help="Search catalog entries.")
-    p_search.add_argument("--sea", default=None)
-    p_search.add_argument("--category", default=None)
-    p_search.add_argument("--grid", default=None)
-    p_search.add_argument("--level", choices=["monthly", "yearly"], default=None)
-    p_search.add_argument("--year", type=int, default=None)
-    p_search.add_argument("--month", type=int, default=None)
-    p_search.add_argument("--query", default=None)
-    p_search.add_argument("--refresh", action="store_true")
-
-    p_prev = sub.add_parser("preview", help="Preview schema, stats, and sample rows.")
-    p_prev.add_argument("dataset_id")
-    p_prev.add_argument("--rows", type=int, default=10)
-
-    p_pull = sub.add_parser("pull", help="Download and verify a Parquet dataset.")
-    p_pull.add_argument("dataset_id")
-    p_pull.add_argument("--out", default=None)
-
-    args = parser.parse_args(argv)
-    console = Console()
-
-    if args.command == "search":
-        hits = search_catalog(
-            sea=args.sea,
-            category=args.category,
-            grid=args.grid,
-            level=args.level,
-            year=args.year,
-            month=args.month,
-            query=args.query,
-            catalog_url=args.catalog_url,
-            refresh=args.refresh,
-        )
-        table = Table(title=f"krakatao catalog ({len(hits)} datasets)")
-        for col in ("ID", "Sea", "Category", "Grid", "Period", "Rows", "Size MB"):
-            table.add_column(col)
-        for item in hits:
-            table.add_row(
-                str(item.get("id", "")),
-                str(item.get("sea", "")),
-                str(item.get("category", "")),
-                str(item.get("grid", "")),
-                str(item.get("period", "")),
-                str(item.get("rows", "")),
-                f"{item.get('size_bytes', 0) / 1e6:.2f}",
-            )
-        console.print(table)
+    ap = argparse.ArgumentParser(prog="krakatao")
+    ap.add_argument("--catalog-url", default=None)
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    _add_filters(sp.add_parser("browse"))
+    _add_filters(sp.add_parser("search"))
+    pg = sp.add_parser("grid")
+    pg.add_argument("dataset_id")
+    pg.add_argument("--var", default="hs_m")
+    pg.add_argument("--time", default=None)
+    pg.add_argument("--no-arrows", action="store_true")
+    pg.add_argument("--out", default=None)
+    pp = sp.add_parser("preview")
+    pp.add_argument("dataset_id")
+    pp.add_argument("--rows", type=int, default=10)
+    pl = sp.add_parser("pull")
+    pl.add_argument("dataset_id")
+    pl.add_argument("--out", default=None)
+    a = ap.parse_args(argv)
+    con = Console()
+    if a.cmd == "browse":
+        for nm in list_datasets(sea=a.sea, category=a.category, grid=a.grid, level=a.level, year=a.year, month=a.month, query=a.query, catalog_url=a.catalog_url, refresh=a.refresh):
+            print(nm)
         return 0
-
-    if args.command == "preview":
-        info = preview_dataset(
-            args.dataset_id,
-            rows=args.rows,
-            catalog_url=args.catalog_url,
-        )
-        console.print(f"[bold]{info['id']}[/bold] | rows={info['rows']}")
-        console.print(f"time: {info['start_time']} -> {info['end_time']}")
-        console.print(f"lat: {info['lat_bounds']} | lon: {info['lon_bounds']}")
-        console.print(f"quality_flag counts: {info['quality_flag_counts']}")
-
-        sample = info["sample"]
-        table = Table(title=f"Sample ({len(sample)} rows)")
-        for col in sample.columns:
-            table.add_column(str(col))
-        for _, row in sample.iterrows():
-            table.add_row(*[str(v) for v in row.tolist()])
-        console.print(table)
+    if a.cmd == "grid":
+        of = a.out or f"{a.dataset_id.removesuffix('.parquet')}.png"
+        show_grid(a.dataset_id, time=a.time, var=a.var, arrows=not a.no_arrows, out=of, catalog_url=a.catalog_url)
+        print("Saved:", of)
         return 0
-
-    dest = pull_dataset(
-        args.dataset_id,
-        out=args.out,
-        catalog_url=args.catalog_url,
-    )
-    console.print(f"Saved verified dataset to: {dest}")
+    if a.cmd == "search":
+        hits = search_catalog(sea=a.sea, category=a.category, grid=a.grid, level=a.level, year=a.year, month=a.month, query=a.query, catalog_url=a.catalog_url, refresh=a.refresh)
+        tb = Table(title=f"krakatao ({len(hits)})")
+        for c in ("ID", "Sea", "Category", "Grid", "Period", "Rows", "MB"):
+            tb.add_column(c)
+        for it in hits:
+            tb.add_row(str(it.get("id", "")), str(it.get("sea", "")), str(it.get("category", "")), str(it.get("grid", "")), str(it.get("period", "")), str(it.get("rows", "")), f"{it.get('size_bytes', 0)/1e6:.2f}")
+        con.print(tb)
+        return 0
+    if a.cmd == "preview":
+        inf = preview_dataset(a.dataset_id, rows=a.rows, catalog_url=a.catalog_url)
+        con.print(f"{inf['id']} | rows={inf['rows']} | flags={inf['quality_flag_counts']}")
+        con.print(f"{inf['start_time']} -> {inf['end_time']}")
+        return 0
+    print("Saved:", pull_dataset(a.dataset_id, out=a.out, catalog_url=a.catalog_url))
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

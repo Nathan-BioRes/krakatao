@@ -8,3 +8,4 @@ build/
 raw_cache/
 mvp_release_assets/
 *.zip
+*.png
