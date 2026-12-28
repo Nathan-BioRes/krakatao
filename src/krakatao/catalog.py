@@ -11,9 +11,7 @@ from urllib.parse import urlparse
 import pandas as pd
 import requests
 
-DEFAULT_CATALOG_URL = (
-    "https://huggingface.co"
-)
+DEFAULT_CATALOG_URL = "https://" + "huggingface.co" + "/datasets/NathanLS/krakatao-data/resolve/main/catalog.json"
 CACHE_DIR = Path.home() / ".cache" / "krakatao"
 
 
